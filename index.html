@@ -1,0 +1,438 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#1f5f2c">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icon-192.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<title>Akıllı Bahçe</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@500;600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE: sakin, saha aleti gibi net. IDEA: bahçe kulübesindeki durum panosu.
+   COLOUR: koyu yaprak yeşili zemin bandı, beyaz kartlar, kırmızı/turuncu sadece risk için.
+   TYPE: Outfit başlık + Inter metin. LAYOUT: üstte durum bandı, altta sekmeli içerik, telefonda alt menü. */
+:root{color-scheme:light dark;
+--bg:light-dark(#eef3ec,#0e1610);--card:light-dark(#fff,#16221a);--ink:light-dark(#14261a,#e6efe6);--mut:light-dark(#5d6f62,#9fb3a3);
+--line:light-dark(#d9e3d7,#24352a);--leaf:#1f5f2c;--leaf2:#2e7d32;--ok:#2e7d32;--warn:#e67e00;--bad:#d32f2f;--gray:#8a958c}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Inter,system-ui,sans-serif;overflow-x:clip;padding-bottom:calc(72px + env(safe-area-inset-bottom))}
+h1,h2,h3{font-family:Outfit,Inter,sans-serif;line-height:1.1;margin:0}
+button,input,select{font:inherit}
+.wrap{max-width:1100px;margin:0 auto;padding:0 max(4vw,14px)}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+.top{background:var(--leaf);color:#fff;padding:calc(14px + env(safe-area-inset-top)) 0 18px}
+.top .row{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.top h1{font-size:26px;font-weight:700;flex:1}
+.pill{display:inline-flex;align-items:center;gap:8px;padding:8px 14px;border-radius:999px;font-weight:700;font-family:Outfit;font-size:18px;background:rgba(255,255,255,.16)}
+.dot{width:10px;height:10px;border-radius:50%;background:var(--gray)}
+.genel{margin-top:14px;border-radius:14px;padding:16px 18px;font-family:Outfit;font-size:clamp(24px,6vw,36px);font-weight:700;background:var(--gray);display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}
+.genel small{font:500 14px Inter;opacity:.9}
+.tabs{display:flex;gap:6px;margin-top:14px;overflow-x:auto}
+.tabs a{color:#fff;text-decoration:none;padding:8px 14px;border-radius:10px;opacity:.75;white-space:nowrap;font-weight:600}
+.tabs a.on{background:rgba(255,255,255,.2);opacity:1}
+@media(max-width:700px){.tabs{position:fixed;left:0;right:0;bottom:0;margin:0;background:var(--leaf);padding:8px 8px calc(8px + env(safe-area-inset-bottom));z-index:9;justify-content:space-between;gap:0}.tabs a{font-size:12px;padding:8px 6px;text-align:center;flex:1}}
+</style>
+<header class="top"><div class="wrap">
+  <div class="row"><h1>Akıllı Bahçe</h1><span class="pill" id="gwPill"><span class="dot" id="gwDot"></span><span id="gwTxt">Bağlanıyor</span></span></div>
+  <div class="genel" id="genel"><span id="genelTxt">Veri bekleniyor…</span><small id="genelAlt"></small></div>
+  <nav class="tabs" id="tabs">
+    <a href="#durum" data-v="durum">Durum</a><a href="#grafik" data-v="grafik">Grafik</a><a href="#galeri" data-v="galeri">Galeri</a>
+    <a href="#alarmlar" data-v="alarmlar">Alarmlar</a><a href="#ayarlar" data-v="ayarlar">Ayarlar</a><a href="#saglik" data-v="saglik">Sağlık</a>
+  </nav>
+</div></header>
+
+<style>
+main{padding:18px 0 28px}
+.view{display:none}.view.on{display:block}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr));gap:14px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px}
+.card h2{font-size:20px;margin-bottom:10px;display:flex;justify-content:space-between;align-items:center;gap:8px}
+.risk{display:block;border-radius:10px;color:#fff;font-weight:700;padding:8px 12px;margin-bottom:12px;background:var(--gray);font-family:Outfit;font-size:18px}
+.vals{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.v{border:1px solid var(--line);border-radius:10px;padding:10px}
+.v b{display:block;font:700 clamp(22px,5vw,28px) Outfit;white-space:nowrap}
+.v span{color:var(--mut);font-size:13px}
+.meta{color:var(--mut);font-size:13px;margin-top:10px}
+.btns{display:flex;gap:10px;flex-wrap:wrap}
+.btn{min-height:46px;padding:10px 18px;border-radius:12px;border:0;font-weight:700;cursor:pointer;background:var(--leaf2);color:#fff}
+.btn.alt{background:transparent;color:var(--ink);border:1.5px solid var(--line)}
+.btn.red{background:var(--bad)}
+.btn:disabled{opacity:.55;cursor:wait}
+.btn:focus-visible,input:focus-visible,select:focus-visible,a:focus-visible{outline:3px solid #8bc34a;outline-offset:2px}
+.foto{width:100%;aspect-ratio:4/3;object-fit:cover;border-radius:10px;background:#000;display:block}
+.toast{position:fixed;left:50%;bottom:calc(84px + env(safe-area-inset-bottom));transform:translateX(-50%);background:#14261a;color:#fff;padding:10px 16px;border-radius:10px;opacity:0;transition:opacity .25s;pointer-events:none;z-index:20;max-width:90vw}
+.toast.on{opacity:1}
+</style>
+<main class="wrap">
+
+<section class="view" id="v-durum">
+  <div class="grid">
+    <article class="card" id="n1"></article>
+    <article class="card" id="n2"></article>
+    <article class="card">
+      <h2>Kamera <span class="meta" id="kamMeta"></span></h2>
+      <img class="foto" id="sonFoto" alt="Kameranın son çektiği fotoğraf">
+      <p class="meta" id="sonFotoTxt">Son foto yükleniyor…</p>
+      <div class="btns"><button class="btn" id="btnFoto">Foto çek</button><button class="btn red" id="btnSustur">Buzzer'ı sustur</button></div>
+    </article>
+  </div>
+</section>
+
+<style>
+.seg{display:inline-flex;border:1.5px solid var(--line);border-radius:12px;overflow:hidden;margin-bottom:12px}
+.seg button{border:0;background:transparent;color:var(--ink);padding:10px 16px;min-height:44px;cursor:pointer;font-weight:600}
+.seg button.on{background:var(--leaf2);color:#fff}
+.fig{position:relative;height:300px}
+.legend{display:flex;gap:14px;flex-wrap:wrap;font-size:13px;color:var(--mut);margin-top:8px}
+.legend i{display:inline-block;width:14px;height:3px;border-radius:2px;margin-right:6px;vertical-align:middle}
+</style>
+<section class="view" id="v-grafik">
+  <div class="seg" id="aralik"><button data-s="1">1 saat</button><button data-s="6" class="on">6 saat</button><button data-s="24">24 saat</button></div>
+  <div class="grid" id="grafikler"></div>
+  <p class="meta">Dakikada bir kaydedilen ölçümler. Kırmızı kesikli çizgi don eşiği.</p>
+</section>
+
+<style>
+.filt{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:12px}
+select{min-height:44px;padding:8px 12px;border-radius:10px;border:1.5px solid var(--line);background:var(--card);color:var(--ink);font-size:16px}
+.gal{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,220px),1fr));gap:12px}
+.g{background:var(--card);border:1px solid var(--line);border-radius:12px;overflow:hidden;cursor:pointer;padding:0;color:var(--ink);text-align:left}
+.g img{width:100%;aspect-ratio:4/3;object-fit:cover;display:block;background:#203025}
+.g div{padding:8px 10px;font-size:13px}
+.tag{display:inline-block;padding:1px 8px;border-radius:999px;font-size:12px;font-weight:700;color:#fff;background:var(--gray)}
+.tag.kuf,.tag.don{background:var(--bad)}.tag.yogusma{background:var(--warn)}.tag.periyodik{background:#5c7a64}.tag.elle{background:#2f6f9f}
+.lb{position:fixed;inset:0;background:rgba(0,0,0,.9);display:none;align-items:center;justify-content:center;flex-direction:column;z-index:30;padding:16px}
+.lb.on{display:flex}.lb img{max-width:100%;max-height:78vh;border-radius:8px}.lb p{color:#fff;margin:10px 0}
+</style>
+<section class="view" id="v-galeri">
+  <div class="filt">
+    <select id="fSebep" aria-label="Sebep"><option value="">Tüm sebepler</option><option value="don">Don</option><option value="kuf">Küf</option><option value="yogusma">Yoğuşma</option><option value="periyodik">Periyodik</option><option value="elle">Elle</option></select>
+    <select id="fNode" aria-label="Kaynak"><option value="">Tüm kaynaklar</option><option value="1">Node 1</option><option value="2">Node 2</option><option value="0">Gateway (elle/periyodik)</option></select>
+    <button class="btn alt" id="galYenile">Yenile</button>
+  </div>
+  <div class="gal" id="gal"></div>
+  <p class="meta" id="galMeta"></p>
+  <div class="lb" id="lb" role="dialog" aria-label="Fotoğraf"><img id="lbImg" alt=""><p id="lbTxt"></p><div class="btns"><button class="btn alt" id="lbOnceki" style="color:#fff">← Önceki</button><button class="btn" id="lbKapat">Kapat</button><button class="btn alt" id="lbSonraki" style="color:#fff">Sonraki →</button></div></div>
+</section>
+
+<style>
+table{width:100%;border-collapse:collapse;background:var(--card);border-radius:12px;overflow:hidden}
+th,td{padding:10px 12px;border-bottom:1px solid var(--line);text-align:left;font-size:14px}
+th{color:var(--mut);font-weight:600}
+td.n{text-align:right;white-space:nowrap}
+@media(max-width:600px){.stack thead{display:none}.stack tr{display:grid;padding-block:8px;border-bottom:1px solid var(--line)}.stack td{display:flow-root;border:0;padding:3px 12px 3px 8.5em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;color:var(--mut)}}
+</style>
+<section class="view" id="v-alarmlar">
+  <div class="filt">
+    <select id="aNode" aria-label="Node"><option value="">Tüm node'lar</option><option value="1">Node 1</option><option value="2">Node 2</option></select>
+    <select id="aSev" aria-label="Seviye"><option value="">Tüm seviyeler</option><option value="2">Sadece alarm (kırmızı)</option><option value="1">Dikkat (turuncu)</option><option value="0">Normale dönüş</option></select>
+  </div>
+  <table class="stack"><thead><tr><th>Zaman</th><th>Node</th><th>Durum</th><th>Önceki</th><th>Yaprak</th><th>Hava</th><th>Nem</th></tr></thead><tbody id="aBody"></tbody></table>
+  <p class="meta" id="aMeta"></p>
+</section>
+
+<style>
+.form{display:grid;gap:14px;max-width:620px}
+.f label{display:block;font-weight:600}
+.f .h{color:var(--mut);font-size:13px}
+.f .r{display:flex;align-items:center;gap:10px;margin-top:6px}
+.f input[type=number]{width:120px;min-height:44px;padding:8px 10px;border-radius:10px;border:1.5px solid var(--line);background:var(--card);color:var(--ink);font-size:16px}
+.f .u{color:var(--mut);white-space:nowrap}
+.f .cur{margin-left:auto;font-size:13px;color:var(--mut);white-space:nowrap}
+.durum{padding:10px 12px;border-radius:10px;background:var(--card);border:1px solid var(--line)}
+</style>
+<section class="view" id="v-ayarlar">
+  <form class="card form" id="ayarForm" novalidate>
+    <h2>Risk ayarları</h2>
+    <div class="btns"><button type="button" class="btn alt" id="preDemo">Demo değerleri</button><button type="button" class="btn alt" id="preGercek">Gerçek bahçe değerleri</button></div>
+    <div id="alanlar"></div>
+    <div class="btns"><button class="btn" id="kaydet" type="submit">Gateway'e gönder</button></div>
+    <div class="durum" id="ayarDurum" aria-live="polite">Gateway'deki güncel ayarlar yükleniyor…</div>
+  </form>
+</section>
+
+<style>
+.h-list{display:grid;gap:10px}
+.h-row{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;padding:10px 0;border-bottom:1px solid var(--line)}
+.h-row:last-child{border:0}
+.h-row b{display:flex;align-items:center;gap:8px}
+.h-row span{color:var(--mut);font-size:14px}
+.bar{height:8px;border-radius:4px;background:var(--line);overflow:hidden;margin-top:4px;width:140px}
+.bar i{display:block;height:100%;background:var(--ok)}
+</style>
+<section class="view" id="v-saglik">
+  <div class="grid">
+    <article class="card"><h2>Gateway</h2><div class="h-list" id="hGw"></div></article>
+    <article class="card"><h2>Kamera</h2><div class="h-list" id="hKam"></div></article>
+    <article class="card"><h2>Node'lar</h2><div class="h-list" id="hNode"></div></article>
+  </div>
+  <p class="meta" id="hMeta">Gateway 30 saniyede bir rapor gönderir.</p>
+</section>
+
+</main>
+<div class="toast" id="toast" role="status"></div>
+
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+<script>
+{
+const DB = 'https://akilli-bahce-9509f-default-rtdb.europe-west1.firebasedatabase.app/bahce';
+const $ = id => document.getElementById(id);
+const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const z = n => String(n).padStart(2,'0');
+const saat = ts => { if (!ts) return '–'; const d = new Date(ts*1000); return z(d.getDate())+'.'+z(d.getMonth()+1)+' '+z(d.getHours())+':'+z(d.getMinutes())+':'+z(d.getSeconds()); };
+const once = sn => sn == null || sn < 0 ? '–' : sn < 60 ? sn+' sn önce' : sn < 3600 ? Math.round(sn/60)+' dk önce' : Math.round(sn/3600)+' sa önce';
+const simdiSn = () => Math.floor(Date.now()/1000);
+const f1 = v => (v == null || isNaN(v)) ? '–' : Number(v).toFixed(1);
+const RENK = ['var(--ok)','var(--warn)','var(--bad)'];
+async function get(path, q='') { const r = await fetch(DB + path + '.json' + q, {cache:'no-store'}); if (!r.ok) throw new Error(r.status); return r.json(); }
+async function put(path, data) { const r = await fetch(DB + path + '.json', {method:'PUT', body: JSON.stringify(data)}); if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); }
+function toast(t) { const e = $('toast'); e.textContent = t; e.classList.add('on'); clearTimeout(toast.t); toast.t = setTimeout(()=>e.classList.remove('on'), 3500); }
+
+/* ---------- sekmeler ---------- */
+const VIEWS = ['durum','grafik','galeri','alarmlar','ayarlar','saglik'];
+function goster() {
+  const v = VIEWS.includes(location.hash.slice(1)) ? location.hash.slice(1) : 'durum';
+  for (const x of VIEWS) $('v-'+x).classList.toggle('on', x === v);
+  for (const a of $('tabs').children) a.classList.toggle('on', a.dataset.v === v);
+  if (v === 'grafik') grafikYukle();
+  if (v === 'galeri' && !galeri.length) galeriYukle();
+  if (v === 'alarmlar') alarmYukle();
+  if (v === 'ayarlar') ayarYukle();
+  if (v === 'saglik') saglikYukle();
+}
+addEventListener('hashchange', goster);
+
+/* ---------- durum ---------- */
+let son = {}, saglik = null;
+function nodeKart(n) {
+  const p = son['N'+n];
+  const el = $('n'+n);
+  if (!p) { el.innerHTML = `<h2>Node ${n}</h2><span class="risk">Veri yok</span>`; return; }
+  const yas = simdiSn() - (p.ts||0), eski = yas > 30;
+  el.innerHTML = `<h2>Node ${n} <span class="meta">${esc(once(yas))}</span></h2>
+    <span class="risk" style="background:${eski ? 'var(--gray)' : RENK[p.seviye||0]}">${eski ? 'Bağlantı yok (eski veri)' : esc(p.risk)}</span>
+    <div class="vals">
+      <div class="v"><span>Hava</span><b>${f1(p.T)} °C</b></div>
+      <div class="v"><span>Nem</span><b>%${f1(p.RH)}</b></div>
+      <div class="v"><span>Yaprak ${p.tsProb === false ? '(prob yok)' : ''}</span><b>${f1(p.Ts)} °C</b></div>
+      <div class="v"><span>Çiğ noktası</span><b>${f1(p.Td)} °C</b></div>
+    </div>
+    <p class="meta">Islaklık ${esc(p.islak)}${p.islakSn ? ' · '+esc(p.islakSn)+' sn ıslak' : ''} · Sinyal ${esc(p.rssi)} dBm · Kayıp paket ${esc(p.kayip)}</p>`;
+}
+function genelGuncelle() {
+  const nodes = [son.N1, son.N2].filter(p => p && simdiSn() - (p.ts||0) <= 30);
+  const sev = nodes.length ? Math.max(...nodes.map(p => p.seviye||0)) : -1;
+  const g = $('genel');
+  g.style.background = sev < 0 ? 'var(--gray)' : RENK[sev];
+  $('genelTxt').textContent = sev < 0 ? 'Veri yok' : ['Normal','Dikkat','ALARM'][sev];
+  const kotu = nodes.filter(p => (p.seviye||0) > 0).map(p => 'N'+p.node+': '+p.risk);
+  $('genelAlt').textContent = kotu.join(' · ') || (sev === 0 ? 'Tüm noktalar güvende' : '');
+}
+async function olcumDongu() {
+  try { son = await get('/son') || {}; nodeKart(1); nodeKart(2); genelGuncelle(); } catch (e) {}
+}
+let sonFotoAd = '';
+async function fotoDongu() {
+  try {
+    const ad = await get('/sonFoto/ad');
+    if (ad && ad !== sonFotoAd) {
+      sonFotoAd = ad;
+      const f = await get('/sonFoto');
+      $('sonFoto').src = 'data:image/jpeg;base64,' + f.jpg;
+      $('sonFotoTxt').innerHTML = `${esc(saat(f.ts))} · ${f.node ? 'Node '+esc(f.node) : 'Gateway'} · <span class="tag ${esc(f.sebep)}">${esc(f.sebep)}</span>`;
+      if (bekleyenFoto) { bekleyenFoto = false; $('btnFoto').disabled = false; $('btnFoto').textContent = 'Foto çek'; toast('Yeni fotoğraf geldi'); }
+    }
+  } catch (e) {}
+}
+let bekleyenFoto = false;
+$('btnFoto').onclick = async () => {
+  const b = $('btnFoto'); b.disabled = true; b.textContent = 'Çekiliyor…';
+  try { await put('/komut', 'foto'); bekleyenFoto = true; toast('İstek gönderildi, 5–10 sn içinde gelir');
+        setTimeout(() => { if (bekleyenFoto) { bekleyenFoto = false; b.disabled = false; b.textContent = 'Foto çek'; toast('Foto gelmedi: kamera veya laptop (Node-RED) kapalı olabilir'); } }, 25000);
+  } catch (e) { b.disabled = false; b.textContent = 'Foto çek'; toast('Gönderilemedi: ' + e.message); }
+};
+$('btnSustur').onclick = async () => {
+  try { await put('/komut', 'sustur'); toast('Susturma isteği gönderildi'); } catch (e) { toast('Gönderilemedi: ' + e.message); }
+};
+
+/* ---------- gateway çevrimiçi ---------- */
+async function gwDongu() {
+  try {
+    saglik = await get('/saglik');
+    const yas = saglik ? simdiSn() - (saglik.ts||0) : 9999;
+    const on = yas < 75;
+    $('gwDot').style.background = on ? '#8bc34a' : '#ff6b6b';
+    $('gwTxt').textContent = on ? 'Gateway çevrimiçi' : 'Gateway çevrimdışı';
+    if (saglik && saglik.kamera) $('kamMeta').textContent = saglik.kamera.bagli ? 'bağlı' : 'bağlı değil';
+    if ($('v-saglik').classList.contains('on')) saglikCiz();
+  } catch (e) {}
+}
+
+/* ---------- grafik ---------- */
+let saatAralik = 6, grafikler = {};
+const SERI = [
+  {k:'T', ad:'Hava', renk:'#2f6f9f'}, {k:'Ts', ad:'Yaprak', renk:'#2e7d32'}, {k:'Td', ad:'Çiğ noktası', renk:'#8e44ad'}
+];
+for (const b of $('aralik').children) b.onclick = () => { for (const x of $('aralik').children) x.classList.toggle('on', x === b); saatAralik = +b.dataset.s; grafikYukle(); };
+async function grafikYukle() {
+  const kutu = $('grafikler');
+  if (!kutu.children.length) kutu.innerHTML = [1,2].map(n => `<article class="card"><h2>Node ${n} · sıcaklık</h2><div class="fig"><canvas id="c${n}"></canvas></div>
+     <div class="legend">${SERI.map(s=>`<span><i style="background:${s.renk}"></i>${s.ad}</span>`).join('')}</div></article>
+     <article class="card"><h2>Node ${n} · nem</h2><div class="fig" style="height:220px"><canvas id="h${n}"></canvas></div></article>`).join('');
+  if (typeof Chart === 'undefined') { kutu.insertAdjacentHTML('afterbegin','<p class="meta">Grafik kütüphanesi yüklenemedi (internet?).</p>'); return; }
+  const limit = saatAralik * 60 + 5, esikDon = (ayarlar && ayarlar.donGiris != null) ? ayarlar.donGiris : 0;
+  for (const n of [1,2]) {
+    let veri = {};
+    try { veri = await get('/gecmis/N'+n, '?orderBy=%22$key%22&limitToLast=' + limit) || {}; } catch (e) {}
+    const sinir = simdiSn() - saatAralik * 3600;
+    const satir = Object.values(veri).filter(r => r.ts && r.ts >= sinir).sort((a,b)=>a.ts-b.ts);
+    const opt = { responsive:true, maintainAspectRatio:false, animation:false, parsing:false, normalized:true,
+      plugins:{ legend:{display:false}, tooltip:{ callbacks:{ title: it => saat(it[0].parsed.x/1000) } } },
+      scales:{ x:{ type:'linear', ticks:{ maxTicksLimit:6, callback: v => { const d = new Date(v); return z(d.getHours())+':'+z(d.getMinutes()); } } },
+               y:{ ticks:{ maxTicksLimit:6 } } }, elements:{ point:{ radius:0 } } };
+    const ds = SERI.map(s => ({ label:s.ad, borderColor:s.renk, borderWidth:2, data: satir.filter(r => r[s.k] != null).map(r => ({x:r.ts*1000, y:r[s.k]})) }));
+    if (satir.length) ds.push({ label:'Don eşiği', borderColor:'#d32f2f', borderDash:[6,4], borderWidth:1.5, data:[{x:satir[0].ts*1000,y:esikDon},{x:satir[satir.length-1].ts*1000,y:esikDon}] });
+    grafikler['c'+n]?.destroy(); grafikler['h'+n]?.destroy();
+    grafikler['c'+n] = new Chart($('c'+n), { type:'line', data:{datasets:ds}, options:opt });
+    grafikler['h'+n] = new Chart($('h'+n), { type:'line', data:{datasets:[{ label:'Nem %', borderColor:'#0097a7', borderWidth:2, data: satir.filter(r=>r.RH!=null).map(r=>({x:r.ts*1000,y:r.RH})) }]},
+      options:{...opt, scales:{...opt.scales, y:{min:0,max:100,ticks:{maxTicksLimit:5}}}} });
+    if (!satir.length) $('c'+n).closest('.card').querySelector('h2').insertAdjacentHTML('beforeend','<span class="meta">bu aralıkta veri yok</span>');
+  }
+}
+
+/* ---------- galeri ---------- */
+let galeri = [], lbIdx = 0;
+const thumbCache = {};
+async function galeriYukle() {
+  $('galMeta').textContent = 'Yükleniyor…';
+  try { const l = await get('/fotoListe', '?orderBy=%22$key%22&limitToLast=300') || {};
+        galeri = Object.entries(l).map(([k,v]) => ({key:k, ...v})).sort((a,b)=>(b.ts||0)-(a.ts||0)); }
+  catch (e) { galeri = []; }
+  galeriCiz();
+}
+function galeriSuz() { const s = $('fSebep').value, n = $('fNode').value; return galeri.filter(g => (!s || g.sebep === s) && (n === '' || String(g.node||0) === n)); }
+function galeriCiz() {
+  const l = galeriSuz();
+  $('gal').innerHTML = l.map((g,i) => `<button class="g" data-i="${i}"><img data-k="${esc(g.key)}" alt="${esc(g.ad)}"><div>${esc(saat(g.ts))}<br>${g.node ? 'Node '+esc(g.node) : 'Gateway'} · <span class="tag ${esc(g.sebep)}">${esc(g.sebep)}</span></div></button>`).join('');
+  $('galMeta').textContent = galeri.length ? `${l.length} / ${galeri.length} fotoğraf` : 'Henüz fotoğraf yok.';
+  for (const img of $('gal').querySelectorAll('img')) io.observe(img);
+}
+const io = new IntersectionObserver(es => { for (const e of es) if (e.isIntersecting) { io.unobserve(e.target); thumbYukle(e.target); } }, {rootMargin:'200px'});
+async function jpgAl(k) { if (!thumbCache[k]) thumbCache[k] = get('/fotolar/'+encodeURIComponent(k)+'/jpg'); return thumbCache[k]; }
+async function thumbYukle(img) { try { const j = await jpgAl(img.dataset.k); if (j) img.src = 'data:image/jpeg;base64,' + j; } catch (e) {} }
+$('fSebep').onchange = $('fNode').onchange = galeriCiz;
+$('galYenile').onclick = galeriYukle;
+$('gal').onclick = e => { const b = e.target.closest('.g'); if (b) lbAc(+b.dataset.i); };
+async function lbAc(i) {
+  const l = galeriSuz(); if (!l.length) return;
+  lbIdx = (i + l.length) % l.length; const g = l[lbIdx];
+  $('lb').classList.add('on'); $('lbImg').removeAttribute('src');
+  $('lbTxt').textContent = `${saat(g.ts)} · ${g.node ? 'Node '+g.node : 'Gateway'} · ${g.sebep}  (${lbIdx+1}/${l.length})`;
+  try { const j = await jpgAl(g.key); $('lbImg').src = 'data:image/jpeg;base64,' + j; } catch (e) {}
+}
+$('lbKapat').onclick = () => $('lb').classList.remove('on');
+$('lbOnceki').onclick = () => lbAc(lbIdx - 1);
+$('lbSonraki').onclick = () => lbAc(lbIdx + 1);
+addEventListener('keydown', e => { if (!$('lb').classList.contains('on')) return;
+  if (e.key === 'Escape') $('lbKapat').click(); if (e.key === 'ArrowLeft') lbAc(lbIdx-1); if (e.key === 'ArrowRight') lbAc(lbIdx+1); });
+
+/* ---------- alarmlar ---------- */
+let alarmlar = [];
+async function alarmYukle() {
+  $('aMeta').textContent = 'Yükleniyor…';
+  try { const a = await get('/alarmlar', '?orderBy=%22$key%22&limitToLast=300') || {};
+        alarmlar = Object.values(a).sort((x,y)=>(y.ts||0)-(x.ts||0)); } catch (e) { alarmlar = []; }
+  alarmCiz();
+}
+function alarmCiz() {
+  const n = $('aNode').value, s = $('aSev').value;
+  const l = alarmlar.filter(a => (!n || String(a.node) === n) && (s === '' || String(a.seviye) === s));
+  $('aBody').innerHTML = l.map(a => `<tr><td>${esc(saat(a.ts))}</td><td>N${esc(a.node)}</td>
+     <td><span class="tag" style="background:${RENK[a.seviye||0]}">${esc(a.risk)}</span></td><td>${esc(a.onceki)}</td>
+     <td class="n">${f1(a.Ts)} °C</td><td class="n">${f1(a.T)} °C</td><td class="n">%${f1(a.RH)}</td></tr>`).join('')
+     || '<tr><td colspan="7">Kayıt yok.</td></tr>';
+  $('aMeta').textContent = `${l.length} kayıt (son 300 değişiklik içinden)`;
+}
+$('aNode').onchange = $('aSev').onchange = alarmCiz;
+
+/* ---------- ayarlar ---------- */
+const ALAN = [
+  {k:'donGiris', ad:'Don alarmı', h:'Yaprak sıcaklığı bunun altına inince kırmızı alarm. Bitişi +1 °C.', u:'°C', min:-5, max:5, step:0.5},
+  {k:'donYakin', ad:'Don yaklaşıyor', h:'Bunun altında turuncu uyarı.', u:'°C', min:-4, max:10, step:0.5},
+  {k:'yogusmaFark', ad:'Yoğuşma payı', h:'Yaprak, çiğ noktasına bu kadar yaklaşınca turuncu uyarı.', u:'°C', min:0, max:5, step:0.5},
+  {k:'islakEsik', ad:'Islaklık eşiği', h:'Sensör değeri bunu geçince yaprak ıslak sayılır (kuru ≈ 0–20).', u:'ham', min:20, max:1000, step:10},
+  {k:'kufDk', ad:'Küf süresi', h:'Yaprak bu kadar kesintisiz ıslak kalırsa (15–30 °C) küf alarmı.', u:'dakika', min:1, max:720, step:1},
+  {k:'fotoDk', ad:'Periyodik foto', h:'Alarm olmasa da bu aralıkla fotoğraf.', u:'dakika', min:1, max:240, step:1}
+];
+let ayarlar = null, beklenenSurum = null;
+$('alanlar').innerHTML = ALAN.map(a => `<div class="f"><label for="a-${a.k}">${a.ad}</label><div class="h">${a.h}</div>
+  <div class="r"><input type="number" id="a-${a.k}" min="${a.min}" max="${a.max}" step="${a.step}" inputmode="decimal"><span class="u">${a.u}</span><span class="cur" id="c-${a.k}"></span></div></div>`).join('');
+function formDoldur(v) { for (const a of ALAN) if (v[a.k] != null) $('a-'+a.k).value = v[a.k]; }
+async function ayarYukle() {
+  try { ayarlar = await get('/ayarlar'); } catch (e) {}
+  if (ayarlar) {
+    for (const a of ALAN) $('c-'+a.k).textContent = 'şu an: ' + ayarlar[a.k];
+    if (!ayarYukle.dolu) { formDoldur(ayarlar); ayarYukle.dolu = true; }
+    if (beklenenSurum != null && ayarlar.surum >= beklenenSurum) { beklenenSurum = null; $('ayarDurum').textContent = '✓ Gateway yeni ayarları uyguladı ve kalıcı hafızasına kaydetti.'; $('kaydet').disabled = false; }
+    else if (beklenenSurum == null) $('ayarDurum').textContent = `Gateway'deki ayarlar (sürüm ${ayarlar.surum}, ${saat(ayarlar.ts)}).`;
+  } else $('ayarDurum').textContent = 'Gateway henüz ayar raporu göndermedi (gateway_5 kodu yüklü mü?).';
+}
+$('preDemo').onclick = () => { formDoldur({kufDk:1, fotoDk:5}); toast('Demo: küf 1 dk, foto 5 dk'); };
+$('preGercek').onclick = () => { formDoldur({kufDk:360, fotoDk:30}); toast('Gerçek: küf 6 saat, foto 30 dk'); };
+$('ayarForm').onsubmit = async e => {
+  e.preventDefault();
+  const v = {};
+  for (const a of ALAN) {
+    const x = parseFloat($('a-'+a.k).value);
+    if (isNaN(x) || x < a.min || x > a.max) { $('ayarDurum').textContent = `${a.ad}: ${a.min} ile ${a.max} arasında olmalı.`; $('a-'+a.k).focus(); return; }
+    v[a.k] = (a.k === 'islakEsik' || a.k === 'kufDk' || a.k === 'fotoDk') ? Math.round(x) : x;
+  }
+  if (v.donYakin <= v.donGiris) { $('ayarDurum').textContent = '"Don yaklaşıyor" değeri, "Don alarmı" değerinden büyük olmalı.'; return; }
+  $('kaydet').disabled = true; $('ayarDurum').textContent = 'Gönderiliyor…';
+  try { await put('/ayarIstek', v); beklenenSurum = (ayarlar ? ayarlar.surum : 0) + 1;
+        $('ayarDurum').textContent = 'İstek gönderildi. Gateway onayı bekleniyor (birkaç saniye)…';
+        setTimeout(() => { if (beklenenSurum != null) { $('kaydet').disabled = false; $('ayarDurum').textContent = 'Onay gelmedi. Gateway veya laptop (Node-RED) kapalı olabilir; değerler zaten aynıysa sürüm değişmez.'; beklenenSurum = null; } }, 30000);
+  } catch (err) { $('kaydet').disabled = false; $('ayarDurum').textContent = 'Reddedildi: ' + err.message; }
+};
+
+/* ---------- sağlık ---------- */
+function satir(ad, deger, ok, ek='') { return `<div class="h-row"><b><span class="dot" style="background:${ok == null ? 'var(--gray)' : ok ? 'var(--ok)' : 'var(--bad)'}"></span>${ad}</b><span>${deger}${ek}</span></div>`; }
+function sinyal(r) { const p = Math.max(0, Math.min(100, 2 * (r + 100))); return `<div class="bar"><i style="width:${p}%;background:${p > 50 ? 'var(--ok)' : p > 25 ? 'var(--warn)' : 'var(--bad)'}"></i></div>`; }
+function sure(sn) { const g = Math.floor(sn/86400), s = Math.floor(sn%86400/3600), d = Math.floor(sn%3600/60); return (g ? g+' gün ' : '') + s + ' sa ' + d + ' dk'; }
+function saglikCiz() {
+  const s = saglik;
+  if (!s) { $('hGw').innerHTML = satir('Rapor', 'Henüz yok (gateway_5 yüklü mü?)', false); $('hKam').innerHTML = $('hNode').innerHTML = ''; return; }
+  const yas = simdiSn() - (s.ts||0), on = yas < 75;
+  $('hGw').innerHTML = satir('Durum', on ? 'Çevrimiçi' : 'Çevrimdışı', on) + satir('Son rapor', esc(once(yas)), on)
+    + satir('Çalışma süresi', esc(sure(s.uptimeSn||0)), null) + satir('Wi-Fi sinyali', esc(s.wifiRssi)+' dBm', s.wifiRssi > -80, sinyal(s.wifiRssi))
+    + satir('Kanal', esc(s.kanal), null) + satir('Boş bellek', Math.round((s.heap||0)/1024)+' KB', (s.heap||0) > 40000) + satir('Ayar sürümü', esc(s.ayarSurum), null);
+  const k = s.kamera || {};
+  $('hKam').innerHTML = satir('Durum', k.bagli ? 'Bağlı' : 'Bağlı değil', !!k.bagli) + satir('IP', esc(k.ip), null) + satir('Son haber', esc(once(k.sonSn)), k.sonSn >= 0 && k.sonSn < 25);
+  $('hNode').innerHTML = (s.nodes||[]).map(n => satir('Node '+esc(n.id), n.bagli ? 'Bağlı' : 'Kopuk', n.bagli)
+     + satir('&nbsp;&nbsp;Son veri', esc(once(n.sonSn)), n.sonSn >= 0 && n.sonSn < 6)
+     + satir('&nbsp;&nbsp;Sinyal', esc(n.rssi)+' dBm', n.rssi > -85, sinyal(n.rssi))
+     + satir('&nbsp;&nbsp;Kayıp paket', esc(n.kayip)+' / '+esc(n.paket)+(n.paket ? ' (%'+(100*n.kayip/(n.paket||1)).toFixed(1)+')' : ''), n.kayip <= Math.max(5, 0.02*n.paket))).join('');
+  $('hMeta').textContent = `Gateway 30 saniyede bir rapor gönderir. Son rapor: ${saat(s.ts)}.`;
+}
+async function saglikYukle() { await gwDongu(); saglikCiz(); }
+
+/* ---------- başlat ---------- */
+goster(); olcumDongu(); fotoDongu(); gwDongu(); ayarYukle();
+setInterval(olcumDongu, 3000); setInterval(fotoDongu, 5000); setInterval(gwDongu, 15000);
+setInterval(() => { if ($('v-ayarlar').classList.contains('on') || beklenenSurum != null) ayarYukle(); }, 3000);
+setInterval(() => { if ($('v-grafik').classList.contains('on')) grafikYukle(); }, 60000);
+setInterval(() => { if ($('v-alarmlar').classList.contains('on')) alarmYukle(); }, 15000);
+}
+</script>
+</body>
+</html>
