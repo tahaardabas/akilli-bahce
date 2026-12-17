@@ -137,7 +137,7 @@ td.n{text-align:right;white-space:nowrap}
     <select id="aNode" aria-label="Node"><option value="">Tüm node'lar</option><option value="1">Node 1</option><option value="2">Node 2</option></select>
     <select id="aSev" aria-label="Seviye"><option value="">Tüm seviyeler</option><option value="2">Sadece alarm (kırmızı)</option><option value="1">Dikkat (turuncu)</option><option value="0">Normale dönüş</option></select>
   </div>
-  <table class="stack"><thead><tr><th>Zaman</th><th>Node</th><th>Durum</th><th>Önceki</th><th>Yaprak</th><th>Hava</th><th>Nem</th></tr></thead><tbody id="aBody"></tbody></table>
+  <table class="stack"><thead><tr><th>Zaman</th><th>Node</th><th>Durum</th><th>Önceki</th><th>Toprak</th><th>Hava</th><th>Nem</th></tr></thead><tbody id="aBody"></tbody></table>
   <p class="meta" id="aMeta"></p>
 </section>
 
@@ -224,7 +224,7 @@ function nodeKart(n) {
     <div class="vals">
       <div class="v"><span>Hava</span><b>${f1(p.T)} °C</b></div>
       <div class="v"><span>Nem</span><b>%${f1(p.RH)}</b></div>
-      <div class="v"><span>Yaprak ${p.tsProb === false ? '(prob yok)' : ''}</span><b>${f1(p.Ts)} °C</b></div>
+      <div class="v"><span>Toprak ${p.tsProb === false ? '(prob yok)' : ''}</span><b>${f1(p.Ts)} °C</b></div>
       <div class="v"><span>Çiğ noktası</span><b>${f1(p.Td)} °C</b></div>
     </div>
     <p class="meta">Islaklık ${esc(p.islak)}${p.islakSn ? ' · '+esc(p.islakSn)+' sn ıslak' : ''} · Sinyal ${esc(p.rssi)} dBm · Kayıp paket ${esc(p.kayip)}</p>`;
@@ -281,7 +281,7 @@ async function gwDongu() {
 /* ---------- grafik ---------- */
 let saatAralik = 6, grafikler = {};
 const SERI = [
-  {k:'T', ad:'Hava', renk:'#2f6f9f'}, {k:'Ts', ad:'Yaprak', renk:'#2e7d32'}, {k:'Td', ad:'Çiğ noktası', renk:'#8e44ad'}
+  {k:'T', ad:'Hava', renk:'#2f6f9f'}, {k:'Ts', ad:'Toprak', renk:'#2e7d32'}, {k:'Td', ad:'Çiğ noktası', renk:'#8e44ad'}
 ];
 for (const b of $('aralik').children) b.onclick = () => { for (const x of $('aralik').children) x.classList.toggle('on', x === b); saatAralik = +b.dataset.s; grafikYukle(); };
 async function grafikYukle() {
@@ -367,9 +367,9 @@ $('aNode').onchange = $('aSev').onchange = alarmCiz;
 
 /* ---------- ayarlar ---------- */
 const ALAN = [
-  {k:'donGiris', ad:'Don alarmı', h:'Yaprak sıcaklığı bunun altına inince kırmızı alarm. Bitişi +1 °C.', u:'°C', min:-5, max:5, step:0.5},
+  {k:'donGiris', ad:'Don alarmı', h:'Toprak sıcaklığı bunun altına inince kırmızı alarm. Bitişi +1 °C.', u:'°C', min:-5, max:5, step:0.5},
   {k:'donYakin', ad:'Don yaklaşıyor', h:'Bunun altında turuncu uyarı.', u:'°C', min:-4, max:10, step:0.5},
-  {k:'yogusmaFark', ad:'Yoğuşma payı', h:'Yaprak, çiğ noktasına bu kadar yaklaşınca turuncu uyarı.', u:'°C', min:0, max:5, step:0.5},
+  {k:'yogusmaFark', ad:'Yoğuşma payı', h:'Toprak sıcaklığı, çiğ noktasına bu kadar yaklaşınca turuncu uyarı.', u:'°C', min:0, max:5, step:0.5},
   {k:'islakEsik', ad:'Islaklık eşiği', h:'Sensör değeri bunu geçince yaprak ıslak sayılır (kuru ≈ 0–20).', u:'ham', min:20, max:1000, step:10},
   {k:'kufDk', ad:'Küf süresi', h:'Yaprak bu kadar kesintisiz ıslak kalırsa (15–30 °C) küf alarmı.', u:'dakika', min:1, max:720, step:1},
   {k:'fotoDk', ad:'Periyodik foto', h:'Alarm olmasa da bu aralıkla fotoğraf.', u:'dakika', min:1, max:240, step:1}
